@@ -1,12 +1,13 @@
-# 使用輕量級的 Nginx Alpine 鏡像作為基底
+# 先用 Node 編譯，再交給 Nginx 提供靜態檔
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
 FROM nginx:alpine
-
-# 將專案目錄下的所有檔案複製到 Nginx 的預設網頁存放目錄
-# 由於此應用程式透過 index.html 中的 importmap 直接載入依賴，不需要編譯步驟
-COPY . /usr/share/nginx/html
-
-# 暴露 80 端口供外部存取
+# vite base 為 /bakery-order/，放在相同子路徑下資源才會對得上
+COPY --from=build /app/dist /usr/share/nginx/html/bakery-order
 EXPOSE 80
-
-# 啟動 Nginx 並保持在前景執行
 CMD ["nginx", "-g", "daemon off;"]
